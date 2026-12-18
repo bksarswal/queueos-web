@@ -68,4 +68,34 @@ describe('Axios 401 refresh interceptor', () => {
     expect(adapter).toHaveBeenCalledTimes(1);
     expect(assignMock).toHaveBeenCalledWith('/login');
   });
+
+  it('shares a single /auth/refresh call when concurrent requests fail with 401', async () => {
+    const seenUrls: string[] = [];
+    const adapter: AxiosAdapter = vi.fn(async (config) => {
+      seenUrls.push(config.url ?? '');
+      if (config.url === '/auth/refresh') {
+        return { data: { success: true }, status: 200, statusText: 'OK', headers: {}, config };
+      }
+      const attemptsForUrl = seenUrls.filter((u) => u === config.url).length;
+      if (attemptsForUrl === 1) {
+        throw {
+          response: { status: 401, data: { message: 'Unauthorized', code: 'UNAUTHORIZED' } },
+          config,
+          isAxiosError: true,
+        };
+      }
+      return { data: { url: config.url }, status: 200, statusText: 'OK', headers: {}, config };
+    });
+
+    apiClient.defaults.adapter = adapter;
+
+    const [res1, res2] = await Promise.all([
+      apiClient.get('/staff'),
+      apiClient.get('/services'),
+    ]);
+
+    expect(res1.data).toEqual({ url: '/staff' });
+    expect(res2.data).toEqual({ url: '/services' });
+    expect(seenUrls.filter((u) => u === '/auth/refresh')).toHaveLength(1);
+  });
 });

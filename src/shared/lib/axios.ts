@@ -1,5 +1,4 @@
 import axios, { type AxiosError, type InternalAxiosRequestConfig } from 'axios';
-import { env } from './env';
 
 export interface ApiErrorShape {
   success: false;
@@ -33,7 +32,7 @@ interface RetryableRequestConfig extends InternalAxiosRequestConfig {
 }
 
 export const apiClient = axios.create({
-  baseURL: env.NEXT_PUBLIC_API_URL,
+  baseURL: '/api/v1',
   withCredentials: true,
   timeout: 15000,
   headers: {
@@ -44,8 +43,24 @@ export const apiClient = axios.create({
 
 const redirectToLogin = (): void => {
   if (typeof window !== 'undefined') {
+    // Non-React Axios interceptor cannot use useRouter() or Next.js redirect().
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
     window.location.assign('/login');
   }
+};
+
+let refreshPromise: Promise<void> | null = null;
+
+const refreshSession = async (): Promise<void> => {
+  if (!refreshPromise) {
+    refreshPromise = apiClient
+      .post('/auth/refresh')
+      .then(() => undefined)
+      .finally(() => {
+        refreshPromise = null;
+      });
+  }
+  return refreshPromise;
 };
 
 apiClient.interceptors.response.use(
@@ -63,7 +78,7 @@ apiClient.interceptors.response.use(
     ) {
       originalRequest._retry = true;
       try {
-        await apiClient.post('/auth/refresh');
+        await refreshSession();
         return apiClient(originalRequest);
       } catch {
         redirectToLogin();
