@@ -1,4 +1,4 @@
-import axios, { type AxiosError } from 'axios';
+import axios, { type AxiosError, type InternalAxiosRequestConfig } from 'axios';
 import { env } from './env';
 
 export interface ApiErrorShape {
@@ -14,13 +14,22 @@ export class ApiError extends Error implements ApiErrorShape {
   public readonly statusCode?: number;
   public readonly errors?: unknown;
 
-  constructor(message: string, code = 'INTERNAL_ERROR', statusCode?: number, errors?: unknown) {
+  constructor(
+    message: string,
+    code = 'INTERNAL_ERROR',
+    statusCode?: number,
+    errors?: unknown,
+  ) {
     super(message);
     this.name = 'ApiError';
     this.code = code;
     this.statusCode = statusCode;
     this.errors = errors;
   }
+}
+
+interface RetryableRequestConfig extends InternalAxiosRequestConfig {
+  _retry?: boolean;
 }
 
 export const apiClient = axios.create({
@@ -33,48 +42,49 @@ export const apiClient = axios.create({
   },
 });
 
+const redirectToLogin = (): void => {
+  if (typeof window !== 'undefined') {
+    window.location.assign('/login');
+  }
+};
+
 apiClient.interceptors.response.use(
   (response) => response,
   async (error: AxiosError<ApiErrorShape>) => {
-    // ──────────────────────────────────────────────────────────────
-    // [PLACEHOLDER] TOKEN REFRESH INTERCEPTOR:
-    // Auth does not exist yet. When it is implemented, catch
-    // 401 Unauthorized responses here, request /auth/refresh with
-    // refreshToken cookies, and replay the pending requests.
-    // ──────────────────────────────────────────────────────────────
+    const originalRequest = error.config as RetryableRequestConfig | undefined;
+    const status = error.response?.status;
+    const requestUrl = originalRequest?.url ?? '';
 
-    // Timeout Error
-    if (error.code === 'ECONNABORTED' || error.message.toLowerCase().includes('timeout')) {
+    if (
+      status === 401 &&
+      originalRequest &&
+      !originalRequest._retry &&
+      !requestUrl.includes('/auth/refresh')
+    ) {
+      originalRequest._retry = true;
+      try {
+        await apiClient.post('/auth/refresh');
+        return apiClient(originalRequest);
+      } catch {
+        redirectToLogin();
+        return Promise.reject(error);
+      }
+    }
+
+    if (status === 401 && requestUrl.includes('/auth/refresh')) {
+      redirectToLogin();
+      return Promise.reject(error);
+    }
+
+    const data = error.response?.data;
+    if (data && typeof data === 'object' && 'message' in data) {
       return Promise.reject(
-        new ApiError(
-          'Request timed out. Please check your connection and try again.',
-          'TIMEOUT',
-          408,
-        ),
+        new ApiError(data.message, data.code, status, data.errors),
       );
     }
 
-    // Network Error (no response received from backend)
-    if (!error.response) {
-      return Promise.reject(
-        new ApiError(
-          'Network connection error. Please verify the server is reachable.',
-          'NETWORK_ERROR',
-        ),
-      );
-    }
-
-    // Backend Response Error
-    const status = error.response.status;
-    const responseData = error.response.data;
-
-    const message =
-      typeof responseData?.message === 'string'
-        ? responseData.message
-        : error.message || 'An unexpected server error occurred';
-
-    const code = typeof responseData?.code === 'string' ? responseData.code : `HTTP_${status}`;
-
-    return Promise.reject(new ApiError(message, code, status, responseData?.errors));
+    return Promise.reject(
+      new ApiError(error.message || 'Network error', 'NETWORK_ERROR', status),
+    );
   },
 );
