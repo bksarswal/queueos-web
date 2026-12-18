@@ -1,6 +1,6 @@
-# Frontend Web Starter
+# QueueOS Web
 
-Frontend application built with Next.js (App Router), TypeScript, Tailwind CSS, shadcn/ui, Ant Design (strictly for form controls), and TanStack Query.
+Frontend application for QueueOS built with Next.js (App Router), TypeScript, Tailwind CSS, shadcn/ui, Ant Design (strictly for form controls), and TanStack Query.
 
 ---
 
@@ -8,19 +8,19 @@ Frontend application built with Next.js (App Router), TypeScript, Tailwind CSS, 
 
 - **Node.js**: `>= 20.9.0` (Node 22 recommended)
 - **npm**: `>= 10.0.0`
-- **Backend API**: Running `api` (default: `http://localhost:8080`)
+- **Backend API**: Running `queue-api` (default: `http://localhost:8080`)
 
 ---
 
 ## Setup & Getting Started
 
 1. **Repository Layout**:
-   `web` and `api` live as sibling folders under the root workspace:
+   `queueos-web` and `queue-api` live as sibling folders under the root workspace:
 
    ```text
-   setup/
-   ├── api/
-   └── web/
+   QueueOS/
+   ├── queue-api/
+   └── queueos-web/
    ```
 
 2. **Install Dependencies**:
@@ -43,7 +43,7 @@ Frontend application built with Next.js (App Router), TypeScript, Tailwind CSS, 
    ```
 
 4. **Run the Backend**:
-   Ensure the backend `api` is running on `http://localhost:8080`.
+   Ensure the backend `queue-api` is running on `http://localhost:8080`.
 
 5. **Start Development Server**:
    ```bash

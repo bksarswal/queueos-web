@@ -1,7 +1,7 @@
 {
-  "name": "web-starter",
+  "name": "queueos-web",
   "version": "0.1.0",
-  "description": "Production-ready Next.js, React 19 & Tailwind CSS Web Starter",
+  "description": "QueueOS web application (Next.js, React 19 & Tailwind CSS)",
   "private": true,
   "engines": {
     "node": ">=20.9.0",
