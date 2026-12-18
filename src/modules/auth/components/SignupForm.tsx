@@ -8,7 +8,7 @@ import { createZodAntdRule } from '@/shared/lib/zodAntdRule';
 import { signup } from '../auth.api';
 import { signupSchema, type SignupInput } from '../auth.schema';
 
-export function SignupForm() {
+export const SignupForm = () => {
   const router = useRouter();
   const [form] = Form.useForm<SignupInput>();
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -108,4 +108,4 @@ export function SignupForm() {
       </p>
     </Form>
   );
-}
+};

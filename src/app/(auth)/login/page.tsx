@@ -1,6 +1,6 @@
 import { LoginForm } from '@/modules/auth';
 
-export default function LoginPage() {
+const LoginPage = () => {
   return (
     <>
       <h2 className="mb-6 text-center text-lg font-medium text-gray-700">
@@ -9,4 +9,6 @@ export default function LoginPage() {
       <LoginForm />
     </>
   );
-}
+};
+
+export default LoginPage;

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-export default function AuthLayout({ children }: { children: ReactNode }) {
+const AuthLayout = ({ children }: { children: ReactNode }) => {
   return (
     <main className="flex min-h-screen items-center justify-center bg-gray-50 px-4 py-12">
       <div className="w-full max-w-md rounded-xl border border-gray-200 bg-white p-8 shadow-sm">
@@ -13,4 +13,6 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
       </div>
     </main>
   );
-}
+};
+
+export default AuthLayout;
