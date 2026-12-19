@@ -43,8 +43,6 @@ export const apiClient = axios.create({
 
 const redirectToPath = (path: string): void => {
   if (typeof window !== 'undefined') {
-    // Non-React Axios interceptor cannot use useRouter() or Next.js redirect().
-    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
     window.location.assign(path);
   }
 };
