@@ -4,14 +4,19 @@ import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/re
 import '@testing-library/jest-dom/vitest';
 import { LoginForm } from '../components/LoginForm';
 import { SignupForm } from '../components/SignupForm';
+import { ChangePasswordForm } from '../components/ChangePasswordForm';
+import { changePassword, login } from '../auth.api';
+
+const pushMock = vi.fn();
 
 vi.mock('next/navigation', () => ({
-  useRouter: () => ({ push: vi.fn() }),
+  useRouter: () => ({ push: pushMock }),
 }));
 
 vi.mock('../auth.api', () => ({
   login: vi.fn(),
   signup: vi.fn(),
+  changePassword: vi.fn(),
 }));
 
 describe('Auth Forms', () => {
@@ -59,6 +64,75 @@ describe('Auth Forms', () => {
     await waitFor(() => {
       expect(screen.getByText(/invalid email/i)).toBeInTheDocument();
       expect(screen.getByText(/too small|>=8/i)).toBeInTheDocument();
+    });
+  });
+
+  it('ChangePasswordForm validates newPassword min length 8', async () => {
+    render(<ChangePasswordForm />);
+
+    fireEvent.change(screen.getByLabelText(/current password/i), {
+      target: { value: 'OldPass123!' },
+    });
+    fireEvent.change(screen.getByLabelText(/new password/i), {
+      target: { value: 'short' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /change password/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText(/too small|>=8/i)).toBeInTheDocument();
+    });
+  });
+
+  it('ChangePasswordForm shows error when currentPassword is wrong', async () => {
+    vi.mocked(changePassword).mockRejectedValueOnce(
+      new Error('Current password is incorrect'),
+    );
+    render(<ChangePasswordForm />);
+
+    fireEvent.change(screen.getByLabelText(/current password/i), {
+      target: { value: 'WrongPass123!' },
+    });
+    fireEvent.change(screen.getByLabelText(/new password/i), {
+      target: { value: 'NewPassword123!' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /change password/i }));
+
+    await waitFor(() => {
+      expect(
+        screen.getByText('Current password is incorrect'),
+      ).toBeInTheDocument();
+    });
+  });
+
+  it('LoginForm redirects to /change-password when must_change_password is true', async () => {
+    pushMock.mockReset();
+    vi.mocked(login).mockResolvedValueOnce({
+      success: true,
+      message: 'Login successful',
+      data: {
+        user: {
+          id: 'u1',
+          name: 'Asha',
+          email: 'asha@salon.com',
+          role: 'staff',
+          tenant_id: 't1',
+          must_change_password: true,
+        },
+      },
+    });
+
+    render(<LoginForm />);
+
+    fireEvent.change(screen.getByLabelText(/email/i), {
+      target: { value: 'asha@salon.com' },
+    });
+    fireEvent.change(screen.getByLabelText(/password/i), {
+      target: { value: 'TempPass123!' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /log in/i }));
+
+    await waitFor(() => {
+      expect(pushMock).toHaveBeenCalledWith('/change-password');
     });
   });
 });

@@ -41,11 +41,9 @@ export const apiClient = axios.create({
   },
 });
 
-const redirectToLogin = (): void => {
+const redirectToPath = (path: string): void => {
   if (typeof window !== 'undefined') {
-    // Non-React Axios interceptor cannot use useRouter() or Next.js redirect().
-    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-    window.location.assign('/login');
+    window.location.assign(path);
   }
 };
 
@@ -69,6 +67,17 @@ apiClient.interceptors.response.use(
     const originalRequest = error.config as RetryableRequestConfig | undefined;
     const status = error.response?.status;
     const requestUrl = originalRequest?.url ?? '';
+    const data = error.response?.data;
+
+    if (
+      status === 403 &&
+      data &&
+      typeof data === 'object' &&
+      data.code === 'PASSWORD_CHANGE_REQUIRED'
+    ) {
+      redirectToPath('/change-password');
+      return Promise.reject(error);
+    }
 
     if (
       status === 401 &&
@@ -81,17 +90,16 @@ apiClient.interceptors.response.use(
         await refreshSession();
         return apiClient(originalRequest);
       } catch {
-        redirectToLogin();
+        redirectToPath('/login');
         return Promise.reject(error);
       }
     }
 
     if (status === 401 && requestUrl.includes('/auth/refresh')) {
-      redirectToLogin();
+      redirectToPath('/login');
       return Promise.reject(error);
     }
 
-    const data = error.response?.data;
     if (data && typeof data === 'object' && 'message' in data) {
       return Promise.reject(
         new ApiError(data.message, data.code, status, data.errors),

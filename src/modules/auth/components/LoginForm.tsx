@@ -18,7 +18,11 @@ export const LoginForm = () => {
     setErrorMessage(null);
     setLoading(true);
     try {
-      await login(values);
+      const res = await login(values);
+      if (res.data.user.must_change_password) {
+        router.push('/change-password');
+        return;
+      }
       router.push('/dashboard');
     } catch {
       setErrorMessage('Invalid email or password');

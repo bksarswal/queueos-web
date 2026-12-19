@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent, cleanup } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react';
 import '@testing-library/jest-dom/vitest';
 import { StaffTable } from '../components/StaffTable';
+import { CreateLoginModal } from '../components/CreateLoginModal';
 import type { StaffMember } from '../staff.types';
 
 const mockStaff: StaffMember[] = [
@@ -164,5 +165,82 @@ describe('StaffTable', () => {
 
     expect(screen.queryByLabelText('Status for NoAccount')).not.toBeInTheDocument();
     expect(screen.getByText('available')).toBeInTheDocument();
+  });
+
+  it('StaffTable shows Create login only for owner on rows without user_id', () => {
+    const mixedStaff: StaffMember[] = [
+      ...mockStaff,
+      {
+        _id: 's3',
+        tenant_id: 't1',
+        branch_id: 'b1',
+        name: 'NoLogin',
+        role: 'staff',
+        status: 'available',
+        createdAt: '2026-01-01T00:00:00Z',
+        updatedAt: '2026-01-01T00:00:00Z',
+      },
+    ];
+
+    const { rerender } = render(
+      <StaffTable
+        items={mixedStaff}
+        currentUserRole="owner"
+        currentUserId="u-owner"
+        onUpdateStatus={vi.fn()}
+        onCreateLoginClick={vi.fn()}
+      />,
+    );
+
+    expect(screen.getAllByRole('button', { name: /create login/i })).toHaveLength(1);
+
+    rerender(
+      <StaffTable
+        items={mixedStaff}
+        currentUserRole="staff"
+        currentUserId="u-self"
+        onUpdateStatus={vi.fn()}
+      />,
+    );
+
+    expect(screen.queryByRole('button', { name: /create login/i })).not.toBeInTheDocument();
+  });
+
+  it('CreateLoginModal shows tempPassword once; closing removes it from state', async () => {
+    const onCancel = vi.fn();
+    const onSubmit = vi.fn().mockResolvedValue({ tempPassword: 'TempSecret123' });
+
+    const { rerender } = render(
+      <CreateLoginModal
+        open
+        staffName="NoLogin"
+        onCancel={onCancel}
+        onSubmit={onSubmit}
+      />,
+    );
+
+    fireEvent.change(screen.getByLabelText(/staff email/i), {
+      target: { value: 'nologin@salon.com' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /create login/i }));
+
+    await waitFor(() => {
+      expect(screen.getByLabelText('Temporary password')).toHaveValue('TempSecret123');
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: /done/i }));
+    expect(onCancel).toHaveBeenCalledTimes(1);
+
+    rerender(
+      <CreateLoginModal
+        open
+        staffName="NoLogin"
+        onCancel={onCancel}
+        onSubmit={onSubmit}
+      />,
+    );
+
+    expect(screen.queryByLabelText('Temporary password')).not.toBeInTheDocument();
+    expect(screen.getByLabelText(/staff email/i)).toBeInTheDocument();
   });
 });

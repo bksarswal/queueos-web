@@ -1,8 +1,17 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { createStaff, listStaff, updateStaff } from './staff.api';
-import type { CreateStaffInput, UpdateStaffInput } from './staff.schema';
+import {
+  createStaff,
+  createStaffLogin,
+  listStaff,
+  updateStaff,
+} from './staff.api';
+import type {
+  CreateStaffInput,
+  CreateStaffLoginInput,
+  UpdateStaffInput,
+} from './staff.schema';
 import type { StaffStatus } from './staff.types';
 
 export const useStaffList = (
@@ -36,6 +45,22 @@ export const useUpdateStaff = (branchId: string) => {
       staffId: string;
       input: UpdateStaffInput;
     }) => updateStaff(staffId, input),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['staff', branchId] });
+    },
+  });
+};
+
+export const useCreateStaffLogin = (branchId: string) => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      staffId,
+      input,
+    }: {
+      staffId: string;
+      input: CreateStaffLoginInput;
+    }) => createStaffLogin(branchId, staffId, input),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['staff', branchId] });
     },

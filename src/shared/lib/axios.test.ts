@@ -98,4 +98,26 @@ describe('Axios 401 refresh interceptor', () => {
     expect(res2.data).toEqual({ url: '/services' });
     expect(seenUrls.filter((u) => u === '/auth/refresh')).toHaveLength(1);
   });
+
+  it('403 PASSWORD_CHANGE_REQUIRED redirects to /change-password and does not refresh', async () => {
+    const adapter: AxiosAdapter = vi.fn(async (config) => {
+      throw {
+        response: {
+          status: 403,
+          data: {
+            message: 'Password change required',
+            code: 'PASSWORD_CHANGE_REQUIRED',
+          },
+        },
+        config,
+        isAxiosError: true,
+      };
+    });
+
+    apiClient.defaults.adapter = adapter;
+
+    await expect(apiClient.get('/branches/b1/staff')).rejects.toBeDefined();
+    expect(adapter).toHaveBeenCalledTimes(1);
+    expect(assignMock).toHaveBeenCalledWith('/change-password');
+  });
 });

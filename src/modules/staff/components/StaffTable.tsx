@@ -12,6 +12,7 @@ interface StaffTableProps {
   onAddClick?: () => void;
   onUpdateStatus?: (staffId: string, status: StaffStatus) => void;
   onUpdateRole?: (staffId: string, role: StaffRole) => void;
+  onCreateLoginClick?: (staff: StaffMember) => void;
 }
 
 const OWNER_STATUS_OPTIONS: { label: string; value: StaffStatus }[] = [
@@ -34,6 +35,7 @@ export const StaffTable = ({
   onAddClick,
   onUpdateStatus,
   onUpdateRole,
+  onCreateLoginClick,
 }: StaffTableProps) => {
   const isOwner = currentUserRole === 'owner';
 
@@ -100,6 +102,25 @@ export const StaffTable = ({
         return <Tag>{status}</Tag>;
       },
     },
+    ...(isOwner
+      ? [
+          {
+            title: 'Login',
+            key: 'login',
+            render: (_: unknown, record: StaffMember) =>
+              record.user_id ? (
+                <Tag color="green">Active</Tag>
+              ) : (
+                <Button
+                  size="small"
+                  onClick={() => onCreateLoginClick?.(record)}
+                >
+                  Create login
+                </Button>
+              ),
+          },
+        ]
+      : []),
   ];
 
   return (
