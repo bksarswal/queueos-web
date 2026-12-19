@@ -1,5 +1,4 @@
-import axios, { type AxiosError } from 'axios';
-import { env } from './env';
+import axios, { type AxiosError, type InternalAxiosRequestConfig } from 'axios';
 
 export interface ApiErrorShape {
   success: false;
@@ -14,7 +13,12 @@ export class ApiError extends Error implements ApiErrorShape {
   public readonly statusCode?: number;
   public readonly errors?: unknown;
 
-  constructor(message: string, code = 'INTERNAL_ERROR', statusCode?: number, errors?: unknown) {
+  constructor(
+    message: string,
+    code = 'INTERNAL_ERROR',
+    statusCode?: number,
+    errors?: unknown,
+  ) {
     super(message);
     this.name = 'ApiError';
     this.code = code;
@@ -23,8 +27,12 @@ export class ApiError extends Error implements ApiErrorShape {
   }
 }
 
+interface RetryableRequestConfig extends InternalAxiosRequestConfig {
+  _retry?: boolean;
+}
+
 export const apiClient = axios.create({
-  baseURL: env.NEXT_PUBLIC_API_URL,
+  baseURL: '/api/v1',
   withCredentials: true,
   timeout: 15000,
   headers: {
@@ -33,48 +41,73 @@ export const apiClient = axios.create({
   },
 });
 
+const redirectToPath = (path: string): void => {
+  if (typeof window !== 'undefined') {
+    window.location.assign(path);
+  }
+};
+
+let refreshPromise: Promise<void> | null = null;
+
+const refreshSession = async (): Promise<void> => {
+  if (!refreshPromise) {
+    refreshPromise = apiClient
+      .post('/auth/refresh')
+      .then(() => undefined)
+      .finally(() => {
+        refreshPromise = null;
+      });
+  }
+  return refreshPromise;
+};
+
 apiClient.interceptors.response.use(
   (response) => response,
   async (error: AxiosError<ApiErrorShape>) => {
-    // ──────────────────────────────────────────────────────────────
-    // [PLACEHOLDER] TOKEN REFRESH INTERCEPTOR:
-    // Auth does not exist yet. When it is implemented, catch
-    // 401 Unauthorized responses here, request /auth/refresh with
-    // refreshToken cookies, and replay the pending requests.
-    // ──────────────────────────────────────────────────────────────
+    const originalRequest = error.config as RetryableRequestConfig | undefined;
+    const status = error.response?.status;
+    const requestUrl = originalRequest?.url ?? '';
+    const data = error.response?.data;
 
-    // Timeout Error
-    if (error.code === 'ECONNABORTED' || error.message.toLowerCase().includes('timeout')) {
+    if (
+      status === 403 &&
+      data &&
+      typeof data === 'object' &&
+      data.code === 'PASSWORD_CHANGE_REQUIRED'
+    ) {
+      redirectToPath('/change-password');
+      return Promise.reject(error);
+    }
+
+    if (
+      status === 401 &&
+      originalRequest &&
+      !originalRequest._retry &&
+      !requestUrl.includes('/auth/refresh')
+    ) {
+      originalRequest._retry = true;
+      try {
+        await refreshSession();
+        return apiClient(originalRequest);
+      } catch {
+        redirectToPath('/login');
+        return Promise.reject(error);
+      }
+    }
+
+    if (status === 401 && requestUrl.includes('/auth/refresh')) {
+      redirectToPath('/login');
+      return Promise.reject(error);
+    }
+
+    if (data && typeof data === 'object' && 'message' in data) {
       return Promise.reject(
-        new ApiError(
-          'Request timed out. Please check your connection and try again.',
-          'TIMEOUT',
-          408,
-        ),
+        new ApiError(data.message, data.code, status, data.errors),
       );
     }
 
-    // Network Error (no response received from backend)
-    if (!error.response) {
-      return Promise.reject(
-        new ApiError(
-          'Network connection error. Please verify the server is reachable.',
-          'NETWORK_ERROR',
-        ),
-      );
-    }
-
-    // Backend Response Error
-    const status = error.response.status;
-    const responseData = error.response.data;
-
-    const message =
-      typeof responseData?.message === 'string'
-        ? responseData.message
-        : error.message || 'An unexpected server error occurred';
-
-    const code = typeof responseData?.code === 'string' ? responseData.code : `HTTP_${status}`;
-
-    return Promise.reject(new ApiError(message, code, status, responseData?.errors));
+    return Promise.reject(
+      new ApiError(error.message || 'Network error', 'NETWORK_ERROR', status),
+    );
   },
 );

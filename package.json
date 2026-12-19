@@ -1,7 +1,7 @@
 {
-  "name": "web-starter",
+  "name": "queueos-web",
   "version": "0.1.0",
-  "description": "Production-ready Next.js, React 19 & Tailwind CSS Web Starter",
+  "description": "QueueOS web application (Next.js, React 19 & Tailwind CSS)",
   "private": true,
   "engines": {
     "node": ">=20.9.0",
@@ -26,7 +26,8 @@
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "lucide-react": "^1.61.0",
-    "next": "16.4.2",
+    "next": "16.5.0",
+    "qrcode.react": "4.2.0",
     "react": "19.2.4",
     "react-dom": "19.2.4",
     "tailwind-merge": "^2.6.1",
@@ -34,12 +35,15 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@testing-library/jest-dom": "8.0.0",
+    "@testing-library/react": "16.3.3",
     "@types/node": "^22.13.10",
     "@types/react": "^19.0.10",
     "@types/react-dom": "^19.0.4",
     "autoprefixer": "^10.4.20",
     "eslint": "^9.21.0",
-    "eslint-config-next": "16.4.2",
+    "eslint-config-next": "16.5.0",
+    "jsdom": "31.0.1",
     "openapi-typescript": "^7.13.0",
     "postcss": "^8.5.3",
     "tailwindcss": "^3.4.17",
