@@ -6,6 +6,7 @@ export interface AuthUser {
   email: string;
   role: UserRole;
   tenant_id: string;
+  must_change_password?: boolean;
 }
 
 export interface SignupResponse {
