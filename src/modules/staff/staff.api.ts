@@ -1,5 +1,9 @@
 import { apiClient } from '@/shared/lib/axios';
-import type { CreateStaffInput, UpdateStaffInput } from './staff.schema';
+import type {
+  CreateStaffInput,
+  CreateStaffLoginInput,
+  UpdateStaffInput,
+} from './staff.schema';
 import type { StaffListResponse, StaffMember, StaffStatus } from './staff.types';
 
 export const listStaff = async (
@@ -33,4 +37,15 @@ export const updateStaff = async (
     input,
   );
   return data.data.staff;
+};
+
+export const createStaffLogin = async (
+  branchId: string,
+  staffId: string,
+  input: CreateStaffLoginInput,
+): Promise<{ tempPassword: string }> => {
+  const { data } = await apiClient.post<{
+    data: { tempPassword: string };
+  }>(`/branches/${branchId}/staff/${staffId}/login`, input);
+  return data.data;
 };

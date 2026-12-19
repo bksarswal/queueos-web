@@ -23,5 +23,10 @@ export const updateStaffSchema = z
     { message: 'At least one field must be provided' },
   );
 
+export const createStaffLoginSchema = z.object({
+  email: z.string().trim().email().toLowerCase(),
+});
+
 export type CreateStaffInput = z.infer<typeof createStaffSchema>;
 export type UpdateStaffInput = z.infer<typeof updateStaffSchema>;
+export type CreateStaffLoginInput = z.infer<typeof createStaffLoginSchema>;
