@@ -1,5 +1,9 @@
 import { apiClient } from '@/shared/lib/axios';
-import type { LoginInput, SignupInput } from './auth.schema';
+import type {
+  ChangePasswordInput,
+  LoginInput,
+  SignupInput,
+} from './auth.schema';
 import type { LoginResponse, SignupResponse } from './auth.types';
 
 export const signup = async (input: SignupInput): Promise<SignupResponse> => {
@@ -18,4 +22,10 @@ export const refresh = async (): Promise<void> => {
 
 export const logout = async (): Promise<void> => {
   await apiClient.post('/auth/logout');
+};
+
+export const changePassword = async (
+  input: ChangePasswordInput,
+): Promise<void> => {
+  await apiClient.post('/auth/change-password', input);
 };
