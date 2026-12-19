@@ -8,7 +8,7 @@ interface StaffTableProps {
   items: StaffMember[];
   loading?: boolean;
   currentUserRole: StaffRole;
-  currentUserId: string;
+  currentUserId?: string;
   onAddClick?: () => void;
   onUpdateStatus?: (staffId: string, status: StaffStatus) => void;
   onUpdateRole?: (staffId: string, role: StaffRole) => void;
@@ -70,7 +70,7 @@ export const StaffTable = ({
       dataIndex: 'status',
       key: 'status',
       render: (status: StaffStatus, record) => {
-        const isSelf = record.user_id === currentUserId;
+        const isSelf = Boolean(currentUserId) && record.user_id === currentUserId;
         if (isOwner) {
           return (
             <Select

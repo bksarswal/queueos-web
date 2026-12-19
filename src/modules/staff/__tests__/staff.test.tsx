@@ -111,4 +111,58 @@ describe('StaffTable', () => {
     expect(screen.getByLabelText('Status for Vikram')).toBeInTheDocument();
     expect(screen.getByText('Vikram')).toBeInTheDocument();
   });
+
+  it('role staff with undefined currentUserId and undefined record user_id sees no status control', () => {
+    const unlinkedStaff: StaffMember[] = [
+      {
+        _id: 's3',
+        tenant_id: 't1',
+        branch_id: 'b1',
+        name: 'NoAccount',
+        role: 'staff',
+        status: 'available',
+        createdAt: '2026-01-01T00:00:00Z',
+        updatedAt: '2026-01-01T00:00:00Z',
+      },
+    ];
+
+    render(
+      <StaffTable
+        items={unlinkedStaff}
+        currentUserRole="staff"
+        currentUserId={undefined}
+        onUpdateStatus={vi.fn()}
+      />,
+    );
+
+    expect(screen.queryByLabelText('Status for NoAccount')).not.toBeInTheDocument();
+    expect(screen.getByText('available')).toBeInTheDocument();
+  });
+
+  it('role staff with set currentUserId and undefined record user_id sees no status control', () => {
+    const unlinkedStaff: StaffMember[] = [
+      {
+        _id: 's3',
+        tenant_id: 't1',
+        branch_id: 'b1',
+        name: 'NoAccount',
+        role: 'staff',
+        status: 'available',
+        createdAt: '2026-01-01T00:00:00Z',
+        updatedAt: '2026-01-01T00:00:00Z',
+      },
+    ];
+
+    render(
+      <StaffTable
+        items={unlinkedStaff}
+        currentUserRole="staff"
+        currentUserId="u-self"
+        onUpdateStatus={vi.fn()}
+      />,
+    );
+
+    expect(screen.queryByLabelText('Status for NoAccount')).not.toBeInTheDocument();
+    expect(screen.getByText('available')).toBeInTheDocument();
+  });
 });
