@@ -10,7 +10,7 @@ interface StaffTableProps {
   currentUserRole: StaffRole;
   currentUserId: string;
   onAddClick?: () => void;
-  onUpdateStatus: (staffId: string, status: StaffStatus) => void;
+  onUpdateStatus?: (staffId: string, status: StaffStatus) => void;
   onUpdateRole?: (staffId: string, role: StaffRole) => void;
 }
 
@@ -78,7 +78,7 @@ export const StaffTable = ({
               value={status}
               size="small"
               onChange={(nextStatus: StaffStatus) =>
-                onUpdateStatus(record._id, nextStatus)
+                onUpdateStatus?.(record._id, nextStatus)
               }
               options={OWNER_STATUS_OPTIONS}
             />
@@ -91,7 +91,7 @@ export const StaffTable = ({
               value={status}
               size="small"
               onChange={(nextStatus: StaffStatus) =>
-                onUpdateStatus(record._id, nextStatus)
+                onUpdateStatus?.(record._id, nextStatus)
               }
               options={SELF_BREAK_OPTIONS}
             />
