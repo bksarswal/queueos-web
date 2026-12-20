@@ -24,9 +24,13 @@ export const LoginForm = () => {
         return;
       }
       router.push('/dashboard');
-    } catch {
+    }
+    catch
+    {
       setErrorMessage('Invalid email or password');
-    } finally {
+    }
+    finally
+    {
       setLoading(false);
     }
   };
