@@ -89,7 +89,9 @@ apiClient.interceptors.response.use(
       try {
         await refreshSession();
         return apiClient(originalRequest);
-      } catch {
+      }
+      catch
+      {
         redirectToPath('/login');
         return Promise.reject(error);
       }
