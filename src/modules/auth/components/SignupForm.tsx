@@ -20,11 +20,15 @@ export const SignupForm = () => {
     try {
       await signup(values);
       router.push('/dashboard');
-    } catch (err: unknown) {
+    }
+    catch (err: unknown)
+    {
       const message =
         err instanceof Error ? err.message : 'Unable to create account';
       setErrorMessage(message);
-    } finally {
+    }
+    finally
+    {
       setLoading(false);
     }
   };

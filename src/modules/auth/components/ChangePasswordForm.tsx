@@ -22,11 +22,15 @@ export const ChangePasswordForm = () => {
     try {
       await changePassword(values);
       router.push('/dashboard');
-    } catch (err: unknown) {
+    }
+    catch (err: unknown)
+    {
       const message =
         err instanceof Error ? err.message : 'Unable to change password';
       setErrorMessage(message);
-    } finally {
+    }
+    finally
+    {
       setLoading(false);
     }
   };
