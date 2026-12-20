@@ -75,6 +75,7 @@ src/
 Module rules:
 
 - Pages in `app/` stay thin: layout plus module components. No business logic or API calls in pages.
+- **Router components:** Pages and layouts in `src/app/` contain only a one-line re-export of a `*Router` component from the module (e.g., `export { LoginRouter as default } from '@/modules/auth';`). Naming: `<Feature>Router` for pages, `<Feature>LayoutRouter` for layouts (`AuthLayoutRouter`, `DashboardLayoutRouter`). Routers live in `<module>/<module>.router.tsx` and are exported from `<module>/index.ts`. Keep `metadata` / `generateMetadata` in the `app/` page file if needed.
 - Outside a module, import only from that module's `index.ts`, never from its internal files.
 - A module never imports another module's internals. If two modules need the same thing, move it to `shared/`.
 - `shared/` never imports from `modules/`.
@@ -184,3 +185,21 @@ Screen works against the real API, loading/empty/error states handled, lint and 
 ## Lessons Learned (add agent mistakes here)
 
 - Always open the project from the exact-case folder path. A wrong-case path on Windows loads React twice and breaks `next build` with "Cannot read properties of null (reading 'useContext')".
+
+<!-- BEGIN:nextjs-agent-rules -->
+
+## This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->
