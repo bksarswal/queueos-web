@@ -1,1 +1,1 @@
-export { PublicBranchRouter as default } from '@/modules/share';
+export { PublicBranchRouter as default } from '@/modules/public-queue';
