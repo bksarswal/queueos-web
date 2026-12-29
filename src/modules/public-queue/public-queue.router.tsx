@@ -8,6 +8,7 @@ import { tokenProofSchema, type TokenProofInput } from './public-queue.schema';
 import { getTokenProof, saveTokenProof } from './public-queue.storage';
 import { LiveQueueCard } from './components/LiveQueueCard';
 import { JoinForm } from './components/JoinForm';
+import { PrivacyFooter } from './components/PrivacyFooter';
 import { TokenStatusCard } from './components/TokenStatusCard';
 
 interface PublicBranchRouterProps {
@@ -46,6 +47,7 @@ export const PublicBranchRouter = ({ params }: PublicBranchRouterProps) => {
       <Card title="Your Details">
         <JoinForm branchId={branchId} services={liveQueueQuery.data.services} />
       </Card>
+      <PrivacyFooter />
     </div>
   );
 };
