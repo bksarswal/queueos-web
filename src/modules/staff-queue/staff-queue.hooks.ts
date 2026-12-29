@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   callNextToken,
   getCurrentQueue,
+  getMyStaff,
   toggleOwnBreakStatus,
   updateTokenStatus,
 } from './staff-queue.api';
@@ -14,10 +15,19 @@ export const staffQueueQueryKey = (branchId: string) => [
   branchId,
 ];
 
+export const useMyStaff = () => {
+  return useQuery({
+    queryKey: ['staff', 'me'],
+    queryFn: getMyStaff,
+    retry: false,
+  });
+};
+
 export const useCurrentQueue = (branchId: string) => {
   return useQuery({
     queryKey: staffQueueQueryKey(branchId),
     queryFn: () => getCurrentQueue(branchId),
+    enabled: Boolean(branchId),
     refetchInterval: 10000,
   });
 };
