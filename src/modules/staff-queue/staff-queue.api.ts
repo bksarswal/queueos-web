@@ -58,3 +58,14 @@ export const toggleOwnBreakStatus = async (
 ): Promise<void> => {
   await apiClient.patch(`/staff/${staffId}`, { status });
 };
+
+export interface StaffMeResponse {
+  staff_id: string;
+  branch_id: string;
+  status: 'available' | 'busy' | 'on_break' | 'inactive';
+}
+
+export const getMyStaff = async (): Promise<StaffMeResponse> => {
+  const res = await apiClient.get<{ data: StaffMeResponse }>('/staff/me');
+  return res.data.data;
+};

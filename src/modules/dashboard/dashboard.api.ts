@@ -1,10 +1,5 @@
 import { apiClient } from '@/shared/lib/axios';
-
-export interface BranchItem {
-  _id: string;
-  name: string;
-  status: 'active' | 'inactive';
-}
+export { getBranches, type BranchItem } from '@/shared/lib/branch';
 
 export interface TodayStatsResponse {
   served_count: number;
@@ -17,11 +12,6 @@ export interface TodayStatsResponse {
     inactive: number;
   };
 }
-
-export const getBranches = async (): Promise<BranchItem[]> => {
-  const res = await apiClient.get<{ data: BranchItem[] }>('/branches');
-  return res.data.data;
-};
 
 export const getTodayStats = async (
   branchId: string,
