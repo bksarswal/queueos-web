@@ -104,3 +104,106 @@ describe('public-queue routers', () => {
     expect(screen.getByPlaceholderText('6-character join code')).toBeInTheDocument();
   });
 });
+
+describe('S3-04 PrivacyFooter', () => {
+  const originalEnv = process.env.NEXT_PUBLIC_SALON_CONTACT_PHONE;
+
+  afterEach(() => {
+    cleanup();
+    if (originalEnv === undefined) {
+      delete process.env.NEXT_PUBLIC_SALON_CONTACT_PHONE;
+    }
+    else
+    {
+      process.env.NEXT_PUBLIC_SALON_CONTACT_PHONE = originalEnv;
+    }
+  });
+
+  it('footer shows WhatsApp and tel links with country code when env is a valid 10-digit number', async () => {
+    process.env.NEXT_PUBLIC_SALON_CONTACT_PHONE = '9876543210';
+    vi.spyOn(api, 'getLiveQueue').mockResolvedValue({
+      queue_status: 'open',
+      estimated_wait_mins: 10,
+      customers_ahead: 1,
+      fastest_available_staff: null,
+      recommended_arrival_time: null,
+      services: [],
+    });
+
+    await act(async () => {
+      renderWithQuery(
+        <PublicBranchRouter params={Promise.resolve({ branchId: 'b1' })} />,
+      );
+    });
+
+    const waLink = await screen.findByRole('link', { name: 'WhatsApp' });
+    const telLink = screen.getByRole('link', { name: '9876543210' });
+    expect(waLink).toHaveAttribute('href', 'https://wa.me/919876543210');
+    expect(telLink).toHaveAttribute('href', 'tel:+919876543210');
+  });
+
+  it('footer shows fallback text and no links when env is empty', async () => {
+    process.env.NEXT_PUBLIC_SALON_CONTACT_PHONE = '';
+    vi.spyOn(api, 'getLiveQueue').mockResolvedValue({
+      queue_status: 'open',
+      estimated_wait_mins: 10,
+      customers_ahead: 1,
+      fastest_available_staff: null,
+      recommended_arrival_time: null,
+      services: [],
+    });
+
+    await act(async () => {
+      renderWithQuery(
+        <PublicBranchRouter params={Promise.resolve({ branchId: 'b1' })} />,
+      );
+    });
+
+    expect(
+      await screen.findByText(
+        'Data deletion requests: contact the salon at the branch.',
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('link')).toBeNull();
+  });
+
+  it('footer shows fallback and no links when env is not 10 digits', async () => {
+    process.env.NEXT_PUBLIC_SALON_CONTACT_PHONE = '12345';
+    vi.spyOn(api, 'getLiveQueue').mockResolvedValue({
+      queue_status: 'open',
+      estimated_wait_mins: 10,
+      customers_ahead: 1,
+      fastest_available_staff: null,
+      recommended_arrival_time: null,
+      services: [],
+    });
+
+    await act(async () => {
+      renderWithQuery(
+        <PublicBranchRouter params={Promise.resolve({ branchId: 'b1' })} />,
+      );
+    });
+
+    expect(
+      await screen.findByText(
+        'Data deletion requests: contact the salon at the branch.',
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('link')).toBeNull();
+  });
+
+  it('footer does not render on the token page', async () => {
+    process.env.NEXT_PUBLIC_SALON_CONTACT_PHONE = '9876543210';
+
+    await act(async () => {
+      renderWithQuery(
+        <PublicTokenRouter
+          params={Promise.resolve({ branchId: 'b1', tokenId: 'tok-1' })}
+        />,
+      );
+    });
+
+    await screen.findByText('Verify Your Token');
+    expect(screen.queryByText(/Data deletion request/i)).toBeNull();
+  });
+});
