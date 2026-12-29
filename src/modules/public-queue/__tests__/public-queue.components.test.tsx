@@ -187,6 +187,7 @@ describe('public-queue components', () => {
 
     await act(async () => {
       await vi.advanceTimersByTimeAsync(5000);
+      await Promise.resolve();
     });
     expect(statusSpy).toHaveBeenCalledTimes(2);
   });
@@ -221,5 +222,249 @@ describe('public-queue components', () => {
     ).toBeInTheDocument();
     expect(getTokenProof('tok-1')).toBeNull();
     expect(onProofInvalid).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('S3-03 StatusBanner in TokenStatusCard', () => {
+  beforeEach(() => {
+    vi.restoreAllMocks();
+    window.sessionStorage.clear();
+  });
+
+  afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+  });
+
+  it('no banner on initial render, even if status is called', async () => {
+    vi.spyOn(api, 'getTokenStatus').mockResolvedValue({
+      token_number: 'Q-4',
+      status: 'called',
+      service_name: 'Haircut',
+      estimated_wait_mins: 0,
+      customers_ahead: 0,
+    });
+
+    renderWithQuery(
+      <TokenStatusCard tokenId="tok-1" proof={{ phone: '9876543210' }} />,
+    );
+
+    expect(await screen.findByText('Token Q-4')).toBeInTheDocument();
+    expect(
+      screen.queryByText('Your turn is coming up. Please head to the counter.'),
+    ).toBeNull();
+  });
+
+  it('waiting -> called shows the called banner after the next poll', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    vi.spyOn(api, 'getTokenStatus')
+      .mockResolvedValueOnce({
+        token_number: 'Q-4',
+        status: 'waiting',
+        service_name: 'Haircut',
+        estimated_wait_mins: 10,
+        customers_ahead: 1,
+      })
+      .mockResolvedValueOnce({
+        token_number: 'Q-4',
+        status: 'called',
+        service_name: 'Haircut',
+        estimated_wait_mins: 0,
+        customers_ahead: 0,
+      });
+
+    renderWithQuery(
+      <TokenStatusCard tokenId="tok-1" proof={{ phone: '9876543210' }} />,
+    );
+
+    expect(await screen.findByText('Token Q-4')).toBeInTheDocument();
+    expect(
+      screen.queryByText('Your turn is coming up. Please head to the counter.'),
+    ).toBeNull();
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(5000);
+    });
+    expect(
+      await screen.findByText('Your turn is coming up. Please head to the counter.'),
+    ).toBeInTheDocument();
+  });
+
+  it('called -> in_service shows the in_service banner', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    vi.spyOn(api, 'getTokenStatus')
+      .mockResolvedValueOnce({
+        token_number: 'Q-4',
+        status: 'called',
+        service_name: 'Haircut',
+        estimated_wait_mins: 0,
+        customers_ahead: 0,
+      })
+      .mockResolvedValueOnce({
+        token_number: 'Q-4',
+        status: 'in_service',
+        service_name: 'Haircut',
+        estimated_wait_mins: 0,
+        customers_ahead: 0,
+      });
+
+    renderWithQuery(
+      <TokenStatusCard tokenId="tok-1" proof={{ phone: '9876543210' }} />,
+    );
+
+    expect(await screen.findByText('Token Q-4')).toBeInTheDocument();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(5000);
+    });
+
+    expect(await screen.findByText('Your service has started.')).toBeInTheDocument();
+  });
+
+  it('in_service -> completed shows the completed banner', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    vi.spyOn(api, 'getTokenStatus')
+      .mockResolvedValueOnce({
+        token_number: 'Q-4',
+        status: 'in_service',
+        service_name: 'Haircut',
+        estimated_wait_mins: 0,
+        customers_ahead: 0,
+      })
+      .mockResolvedValueOnce({
+        token_number: 'Q-4',
+        status: 'completed',
+        service_name: 'Haircut',
+        estimated_wait_mins: 0,
+        customers_ahead: 0,
+      });
+
+    renderWithQuery(
+      <TokenStatusCard tokenId="tok-1" proof={{ phone: '9876543210' }} />,
+    );
+
+    expect(await screen.findByText('Token Q-4')).toBeInTheDocument();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(5000);
+    });
+
+    expect(
+      await screen.findByText('Thank you for visiting. Your service is complete.'),
+    ).toBeInTheDocument();
+  });
+
+  it('waiting -> no_show shows the no_show banner', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    vi.spyOn(api, 'getTokenStatus')
+      .mockResolvedValueOnce({
+        token_number: 'Q-4',
+        status: 'waiting',
+        service_name: 'Haircut',
+        estimated_wait_mins: 10,
+        customers_ahead: 1,
+      })
+      .mockResolvedValueOnce({
+        token_number: 'Q-4',
+        status: 'no_show',
+        service_name: 'Haircut',
+        estimated_wait_mins: 0,
+        customers_ahead: 0,
+      });
+
+    renderWithQuery(
+      <TokenStatusCard tokenId="tok-1" proof={{ phone: '9876543210' }} />,
+    );
+
+    expect(await screen.findByText('Token Q-4')).toBeInTheDocument();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(5000);
+    });
+
+    expect(
+      await screen.findByText('Your turn was missed. Please see the counter.'),
+    ).toBeInTheDocument();
+  });
+
+  it('cancelled shows no banner', async () => {
+    vi.useFakeTimers();
+    vi.spyOn(api, 'getTokenStatus')
+      .mockResolvedValueOnce({
+        token_number: 'Q-4',
+        status: 'waiting',
+        service_name: 'Haircut',
+        estimated_wait_mins: 10,
+        customers_ahead: 1,
+      })
+      .mockResolvedValueOnce({
+        token_number: 'Q-4',
+        status: 'cancelled',
+        service_name: 'Haircut',
+        estimated_wait_mins: 0,
+        customers_ahead: 0,
+      });
+
+    renderWithQuery(
+      <TokenStatusCard tokenId="tok-1" proof={{ phone: '9876543210' }} />,
+    );
+
+    await act(async () => {
+      await Promise.resolve();
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(5000);
+      await Promise.resolve();
+    });
+
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('dismiss hides the banner; the next transition shows a new banner', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    vi.spyOn(api, 'getTokenStatus')
+      .mockResolvedValueOnce({
+        token_number: 'Q-4',
+        status: 'waiting',
+        service_name: 'Haircut',
+        estimated_wait_mins: 10,
+        customers_ahead: 1,
+      })
+      .mockResolvedValueOnce({
+        token_number: 'Q-4',
+        status: 'called',
+        service_name: 'Haircut',
+        estimated_wait_mins: 0,
+        customers_ahead: 0,
+      })
+      .mockResolvedValueOnce({
+        token_number: 'Q-4',
+        status: 'in_service',
+        service_name: 'Haircut',
+        estimated_wait_mins: 0,
+        customers_ahead: 0,
+      });
+
+    renderWithQuery(
+      <TokenStatusCard tokenId="tok-1" proof={{ phone: '9876543210' }} />,
+    );
+
+    expect(await screen.findByText('Token Q-4')).toBeInTheDocument();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(5000);
+    });
+
+    expect(
+      await screen.findByText('Your turn is coming up. Please head to the counter.'),
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /close/i }));
+    await waitFor(() => {
+      expect(
+        screen.queryByText('Your turn is coming up. Please head to the counter.'),
+      ).toBeNull();
+    });
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(5000);
+    });
+    expect(await screen.findByText('Your service has started.')).toBeInTheDocument();
   });
 });

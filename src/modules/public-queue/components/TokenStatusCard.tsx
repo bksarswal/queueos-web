@@ -6,7 +6,9 @@ import type { AxiosError } from 'axios';
 import { useCancelToken, useTokenStatus } from '../public-queue.hooks';
 import type { TokenProofInput } from '../public-queue.schema';
 import { clearTokenProof } from '../public-queue.storage';
+import { useStatusBanner } from '../public-queue.transition';
 import { CancelButton } from './CancelButton';
+import { StatusBanner } from './StatusBanner';
 
 interface TokenStatusCardProps {
   tokenId: string;
@@ -21,6 +23,7 @@ export const TokenStatusCard = ({
 }: TokenStatusCardProps) => {
   const statusQuery = useTokenStatus(tokenId, proof);
   const cancelMutation = useCancelToken(tokenId);
+  const banner = useStatusBanner(statusQuery.data?.status);
 
   const axiosErr = statusQuery.error as AxiosError<{ code?: string }> | null;
   const errStatus = axiosErr?.response?.status;
@@ -70,7 +73,9 @@ export const TokenStatusCard = ({
   } = statusQuery.data;
 
   return (
-    <Card title={`Token ${token_number}`}>
+    <>
+      <StatusBanner message={banner.message} onDismiss={banner.dismiss} />
+      <Card title={`Token ${token_number}`}>
       <div className="flex flex-col gap-2">
         <div>
           Status: <Tag>{status}</Tag>
@@ -91,5 +96,6 @@ export const TokenStatusCard = ({
         onCancel={() => cancelMutation.mutate(proof)}
       />
     </Card>
+    </>
   );
 };
