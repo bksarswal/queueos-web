@@ -1,1 +1,1 @@
-export { DashboardLayoutRouter } from './dashboard.router';
+export { DashboardLayoutRouter, DashboardHomeRouter } from './dashboard.router';

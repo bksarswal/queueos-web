@@ -24,3 +24,9 @@ export const DashboardLayoutRouter = ({ children }: { children: ReactNode }) => 
     </div>
   );
 };
+
+import { DashboardHome } from './components/DashboardHome';
+
+export const DashboardHomeRouter = () => {
+  return <DashboardHome />;
+};
