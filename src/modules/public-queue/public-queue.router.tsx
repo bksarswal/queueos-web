@@ -1,6 +1,6 @@
 'use client';
 
-import { use, useEffect, useState } from 'react';
+import { use, useState } from 'react';
 import { Alert, Button, Card, Form, Input, Spin, Typography } from 'antd';
 import type { AxiosError } from 'axios';
 import { useLiveQueue } from './public-queue.hooks';
@@ -8,6 +8,7 @@ import { tokenProofSchema, type TokenProofInput } from './public-queue.schema';
 import { getTokenProof, saveTokenProof } from './public-queue.storage';
 import { LiveQueueCard } from './components/LiveQueueCard';
 import { JoinForm } from './components/JoinForm';
+import { PrivacyFooter } from './components/PrivacyFooter';
 import { TokenStatusCard } from './components/TokenStatusCard';
 
 interface PublicBranchRouterProps {
@@ -46,6 +47,7 @@ export const PublicBranchRouter = ({ params }: PublicBranchRouterProps) => {
       <Card title="Your Details">
         <JoinForm branchId={branchId} services={liveQueueQuery.data.services} />
       </Card>
+      <PrivacyFooter />
     </div>
   );
 };
@@ -56,22 +58,20 @@ interface PublicTokenRouterProps {
 
 export const PublicTokenRouter = ({ params }: PublicTokenRouterProps) => {
   const { tokenId } = use(params);
-  const [proof, setProof] = useState<TokenProofInput | null>(null);
-  const [formError, setFormError] = useState<string | null>(null);
-
-  useEffect(() => {
+  const [proof, setProof] = useState<TokenProofInput | null>(() => {
     const stored = getTokenProof(tokenId);
     if (!stored) {
-      return;
+      return null;
     }
     if (stored.phone) {
-      setProof({ phone: stored.phone });
-      return;
+      return { phone: stored.phone };
     }
     if (stored.join_code) {
-      setProof({ join_code: stored.join_code });
+      return { join_code: stored.join_code };
     }
-  }, [tokenId]);
+    return null;
+  });
+  const [formError, setFormError] = useState<string | null>(null);
 
   const handleProofSubmit = (values: { phone?: string; join_code?: string }) => {
     setFormError(null);
