@@ -1,6 +1,6 @@
 'use client';
 
-import { use, useState } from 'react';
+import { use, useEffect, useState } from 'react';
 import { Alert, Button, Card, Form, Input, Spin, Typography } from 'antd';
 import type { AxiosError } from 'axios';
 import { useLiveQueue } from './public-queue.hooks';
@@ -56,20 +56,22 @@ interface PublicTokenRouterProps {
 
 export const PublicTokenRouter = ({ params }: PublicTokenRouterProps) => {
   const { tokenId } = use(params);
-  const [proof, setProof] = useState<TokenProofInput | null>(() => {
+  const [proof, setProof] = useState<TokenProofInput | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
+
+  useEffect(() => {
     const stored = getTokenProof(tokenId);
     if (!stored) {
-      return null;
+      return;
     }
     if (stored.phone) {
-      return { phone: stored.phone };
+      setProof({ phone: stored.phone });
+      return;
     }
     if (stored.join_code) {
-      return { join_code: stored.join_code };
+      setProof({ join_code: stored.join_code });
     }
-    return null;
-  });
-  const [formError, setFormError] = useState<string | null>(null);
+  }, [tokenId]);
 
   const handleProofSubmit = (values: { phone?: string; join_code?: string }) => {
     setFormError(null);
