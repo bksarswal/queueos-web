@@ -24,7 +24,7 @@ export const StaffQueueRouter = () => {
     return (
       <Alert
         type="info"
-        message="Queue console is for staff. Owners can see branch stats on the dashboard."
+        title="Queue console is for staff. Owners can see branch stats on the dashboard."
         description={
           <Link href="/dashboard" className="text-blue-600 underline">
             Go to Dashboard
@@ -39,7 +39,7 @@ export const StaffQueueRouter = () => {
     return (
       <Alert
         type="error"
-        message="Unable to load staff profile. Please try again."
+        title="Unable to load staff profile. Please try again."
         showIcon
       />
     );
@@ -57,7 +57,7 @@ export const StaffQueueRouter = () => {
     return (
       <Alert
         type="info"
-        message="No branch is assigned to your account. Contact the salon owner."
+        title="No branch is assigned to your account. Contact the salon owner."
         showIcon
       />
     );
