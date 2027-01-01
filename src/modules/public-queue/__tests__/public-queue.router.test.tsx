@@ -4,7 +4,10 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, cleanup, act } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Suspense, type ReactNode } from 'react';
+import { renderToString } from 'react-dom/server';
+import { hydrateRoot } from 'react-dom/client';
 import * as api from '../public-queue.api';
+import { saveTokenProof } from '../public-queue.storage';
 import { PublicBranchRouter, PublicTokenRouter } from '../public-queue.router';
 
 vi.mock('next/navigation', () => ({
@@ -205,5 +208,88 @@ describe('S3-04 PrivacyFooter', () => {
 
     await screen.findByText('Verify Your Token');
     expect(screen.queryByText(/Data deletion request/i)).toBeNull();
+  });
+
+  it('PublicTokenRouter avoids hydration mismatch when sessionStorage has proof', async () => {
+    saveTokenProof({ tokenId: 'tok-hyd', phone: '9876543210' });
+    vi.spyOn(api, 'getTokenStatus').mockResolvedValue({
+      token_number: 'Q-7',
+      status: 'waiting',
+      service_name: 'Haircut',
+      estimated_wait_mins: 5,
+      customers_ahead: 1,
+    });
+
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    const resolvedParams = Promise.resolve({
+      branchId: 'b1',
+      tokenId: 'tok-hyd',
+    });
+    await resolvedParams;
+    void Object.assign(resolvedParams, {
+      status: 'fulfilled',
+      value: { branchId: 'b1', tokenId: 'tok-hyd' },
+    });
+
+    const serverHtml = renderToString(
+      <QueryClientProvider client={queryClient}>
+        <PublicTokenRouter params={resolvedParams} />
+      </QueryClientProvider>,
+    );
+    expect(serverHtml).toContain('Verify Your Token');
+
+    const container = document.createElement('div');
+    container.innerHTML = serverHtml;
+    document.body.appendChild(container);
+
+    const consoleErrorSpy = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => {});
+
+    let root: ReturnType<typeof hydrateRoot> | null = null;
+    await act(async () => {
+      root = hydrateRoot(
+        container,
+        <QueryClientProvider client={queryClient}>
+          <PublicTokenRouter params={resolvedParams} />
+        </QueryClientProvider>,
+      );
+    });
+
+    const hydrationCalls = consoleErrorSpy.mock.calls.filter((args) =>
+      args.some((a) => typeof a === 'string' && /hydrat/i.test(a)),
+    );
+    expect(hydrationCalls).toHaveLength(0);
+    await vi.waitFor(() => {
+      expect(container.textContent).toContain('Q-7');
+    });
+
+    await act(() => {
+      root?.unmount();
+    });
+    container.remove();
+  });
+
+  it('PublicTokenRouter RTL render shows token card when proof is in sessionStorage', async () => {
+    saveTokenProof({ tokenId: 'tok-rtl', phone: '9876543210' });
+    vi.spyOn(api, 'getTokenStatus').mockResolvedValue({
+      token_number: 'Q-8',
+      status: 'waiting',
+      service_name: 'Haircut',
+      estimated_wait_mins: 5,
+      customers_ahead: 1,
+    });
+
+    await act(async () => {
+      renderWithQuery(
+        <PublicTokenRouter
+          params={Promise.resolve({ branchId: 'b1', tokenId: 'tok-rtl' })}
+        />,
+      );
+    });
+
+    expect(await screen.findByText('Token Q-8')).toBeInTheDocument();
   });
 });

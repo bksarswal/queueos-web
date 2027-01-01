@@ -1,11 +1,15 @@
 'use client';
 
-import { use, useState } from 'react';
+import { use, useState, useSyncExternalStore } from 'react';
 import { Alert, Button, Card, Form, Input, Spin, Typography } from 'antd';
 import type { AxiosError } from 'axios';
 import { useLiveQueue } from './public-queue.hooks';
 import { tokenProofSchema, type TokenProofInput } from './public-queue.schema';
-import { getTokenProof, saveTokenProof } from './public-queue.storage';
+import {
+  clearTokenProof,
+  getTokenProof,
+  saveTokenProof,
+} from './public-queue.storage';
 import { LiveQueueCard } from './components/LiveQueueCard';
 import { JoinForm } from './components/JoinForm';
 import { PrivacyFooter } from './components/PrivacyFooter';
@@ -56,22 +60,37 @@ interface PublicTokenRouterProps {
   params: Promise<{ branchId: string; tokenId: string }>;
 }
 
+const emptySubscribe = () => () => {};
+const getServerProofSnapshot = (): string | null => null;
+
 export const PublicTokenRouter = ({ params }: PublicTokenRouterProps) => {
   const { tokenId } = use(params);
-  const [proof, setProof] = useState<TokenProofInput | null>(() => {
-    const stored = getTokenProof(tokenId);
-    if (!stored) {
+  const storedRaw = useSyncExternalStore(
+    emptySubscribe,
+    () => {
+      const stored = getTokenProof(tokenId);
+      return stored ? JSON.stringify(stored) : null;
+    },
+    getServerProofSnapshot,
+  );
+  const [manualProof, setManualProof] = useState<TokenProofInput | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
+
+  const storedProof: TokenProofInput | null = (() => {
+    if (!storedRaw) {
       return null;
     }
-    if (stored.phone) {
-      return { phone: stored.phone };
+    const parsed = JSON.parse(storedRaw) as { phone?: string; join_code?: string };
+    if (parsed.phone) {
+      return { phone: parsed.phone };
     }
-    if (stored.join_code) {
-      return { join_code: stored.join_code };
+    if (parsed.join_code) {
+      return { join_code: parsed.join_code };
     }
     return null;
-  });
-  const [formError, setFormError] = useState<string | null>(null);
+  })();
+
+  const proof = manualProof ?? storedProof;
 
   const handleProofSubmit = (values: { phone?: string; join_code?: string }) => {
     setFormError(null);
@@ -86,7 +105,7 @@ export const PublicTokenRouter = ({ params }: PublicTokenRouterProps) => {
       return;
     }
     saveTokenProof({ tokenId, ...parsed.data });
-    setProof(parsed.data);
+    setManualProof(parsed.data);
   };
 
   return (
@@ -96,7 +115,10 @@ export const PublicTokenRouter = ({ params }: PublicTokenRouterProps) => {
         <TokenStatusCard
           tokenId={tokenId}
           proof={proof}
-          onProofInvalid={() => setProof(null)}
+          onProofInvalid={() => {
+            clearTokenProof(tokenId);
+            setManualProof(null);
+          }}
         />
       ) : (
         <Card title="Verify Your Token">
