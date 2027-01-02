@@ -17,10 +17,13 @@ export const JoinForm = ({ branchId, services }: JoinFormProps) => {
   const router = useRouter();
   const [form] = Form.useForm<JoinQueueInput>();
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  const [isFormValid, setIsFormValid] = useState(false);
   const joinMutation = useJoinQueue(branchId);
 
   const handleFinish = async (values: JoinQueueInput) => {
     setErrorMessage(null);
+    setSuccessMessage(null);
     const parsed = joinQueueSchema.safeParse(values);
     if (!parsed.success) {
       setErrorMessage(parsed.error.issues[0]?.message ?? 'Invalid input');
@@ -29,6 +32,7 @@ export const JoinForm = ({ branchId, services }: JoinFormProps) => {
 
     try {
       const result = await joinMutation.mutateAsync(parsed.data);
+      setSuccessMessage("You're in the queue! Redirecting...");
       router.push(`/b/${branchId}/token/${result.tokenId}`);
     }
     catch (err: unknown)
@@ -54,9 +58,21 @@ export const JoinForm = ({ branchId, services }: JoinFormProps) => {
     <Form
       form={form}
       layout="vertical"
+      validateTrigger={['onBlur', 'onChange']}
+      onValuesChange={(_, allValues) => {
+        setIsFormValid(joinQueueSchema.safeParse(allValues).success);
+      }}
       onFinish={handleFinish}
       initialValues={{ dpdp_consent: false }}
     >
+      {successMessage ? (
+        <Alert
+          type="success"
+          title={successMessage}
+          showIcon
+          className="mb-4"
+        />
+      ) : null}
       {errorMessage ? (
         <Alert
           type="error"
@@ -128,6 +144,8 @@ export const JoinForm = ({ branchId, services }: JoinFormProps) => {
         type="primary"
         htmlType="submit"
         loading={joinMutation.isPending}
+        disabled={!isFormValid}
+        className="min-h-[44px]"
         block
       >
         Join Queue

@@ -19,7 +19,12 @@ export const CancelButton = ({
   }
 
   return (
-    <Button danger loading={loading} onClick={onCancel} className="mt-4">
+    <Button
+      danger
+      loading={loading}
+      onClick={onCancel}
+      className="mt-4 min-h-[44px]"
+    >
       Cancel Token
     </Button>
   );
