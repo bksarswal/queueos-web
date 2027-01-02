@@ -104,7 +104,7 @@ export const SignupForm = () => {
         Create Salon Account
       </Button>
 
-      <p className="mt-4 text-center text-sm text-gray-600">
+      <p className="mt-4 text-center text-sm text-gray-600 dark:text-gray-400">
         Already have an account?{' '}
         <Link href="/login" className="font-medium text-blue-600 hover:underline">
           Log in
