@@ -14,6 +14,7 @@ import { LiveQueueCard } from './components/LiveQueueCard';
 import { JoinForm } from './components/JoinForm';
 import { PrivacyFooter } from './components/PrivacyFooter';
 import { TokenStatusCard } from './components/TokenStatusCard';
+import { ThemeToggle } from '@/shared/components/ThemeToggle';
 
 interface PublicBranchRouterProps {
   params: Promise<{ branchId: string }>;
@@ -46,7 +47,12 @@ export const PublicBranchRouter = ({ params }: PublicBranchRouterProps) => {
 
   return (
     <div className="mx-auto max-w-lg p-6">
-      <Typography.Title level={3}>Join Queue</Typography.Title>
+      <div className="mb-4 flex items-center justify-between gap-2">
+        <Typography.Title level={3} className="!mb-0">
+          Join Queue
+        </Typography.Title>
+        <ThemeToggle />
+      </div>
       <LiveQueueCard data={liveQueueQuery.data} />
       <Card title="Your Details">
         <JoinForm branchId={branchId} services={liveQueueQuery.data.services} />
